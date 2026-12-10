@@ -30,3 +30,16 @@ class RMSNorm(nn.Module):
 def rope(x, cos, sin):
     x1, x2 = x.chunk(2, dim=-1)
     return torch.cat([x1 * cos - x2 * sin, x1 * sin + x2 * cos], dim=-1)
+
+class Attention(nn.Module):
+    def __init__(self, c):
+        super().__init__()
+        self.h, self.causal = c.n_head, c.causal
+        self.qkv = nn.Linear(c.n_embd, 3 * c.n_embd, bias=False)
+        self.o = nn.Linear(c.n_embd, c.n_embd, bias=False)
+    def forward(self, x, cos, sin):
+        B, L, D = x.shape
+        q, k, v = self.qkv(x).view(B, L, 3, self.h, D // self.h).permute(2, 0, 3, 1, 4)
+        q, k = rope(q, cos, sin), rope(k, cos, sin)
+        y = F.scaled_dot_product_attention(q, k, v, is_causal=self.causal)
+        return self.o(y.transpose(1, 2).reshape(B, L, D))

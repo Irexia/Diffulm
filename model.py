@@ -53,3 +53,28 @@ class MLP(nn.Module):  # SwiGLU
         self.down = nn.Linear(hid, c.n_embd, bias=False)
     def forward(self, x):
         return self.down(F.silu(self.gate(x)) * self.up(x))
+
+class Block(nn.Module):
+    def __init__(self, c):
+        super().__init__()
+        self.n1, self.attn, self.n2, self.mlp = RMSNorm(c.n_embd), Attention(c), RMSNorm(c.n_embd), MLP(c)
+    def forward(self, x, cos, sin):
+        x = x + self.attn(self.n1(x), cos, sin)
+        return x + self.mlp(self.n2(x)) 
+
+class Transformer(nn.Module):
+    def __init__(self, c: Config):
+        super().__init__()
+        self.c = c
+        self.tok = nn.Embedding(c.vocab_size, c.n_embd)
+        self.blocks = nn.ModuleList(Block(c) for _ in range(c.n_layer))
+        self.norm = RMSNorm(c.n_embd)
+        self.head = nn.Linear(c.n_embd, c.vocab_size, bias=False)
+        self.head.weight = self.tok.weight  # weight tying
+        dh = c.n_embd // c.n_head
+        inv = 1.0 / (10000 ** (torch.arange(0, dh, 2).float() / dh))
+        self.register_buffer("inv_freq", inv, persistent=False)
+        self.apply(self._init)
+        for n, p in self.named_parameters():
+            if n.endswith("o.weight") or n.endswith("down.weight"):
+                nn.init.normal_(p, 0.0, 0.02 / (2 * c.n_layer) ** 0.5)

@@ -43,3 +43,13 @@ class Attention(nn.Module):
         q, k = rope(q, cos, sin), rope(k, cos, sin)
         y = F.scaled_dot_product_attention(q, k, v, is_causal=self.causal)
         return self.o(y.transpose(1, 2).reshape(B, L, D))
+
+class MLP(nn.Module):  # SwiGLU
+    def __init__(self, c):
+        super().__init__()
+        hid = int(8 / 3 * c.n_embd) // 64 * 64
+        self.gate = nn.Linear(c.n_embd, hid, bias=False)
+        self.up = nn.Linear(c.n_embd, hid, bias=False)
+        self.down = nn.Linear(hid, c.n_embd, bias=False)
+    def forward(self, x):
+        return self.down(F.silu(self.gate(x)) * self.up(x))

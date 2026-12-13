@@ -78,3 +78,17 @@ class Transformer(nn.Module):
         for n, p in self.named_parameters():
             if n.endswith("o.weight") or n.endswith("down.weight"):
                 nn.init.normal_(p, 0.0, 0.02 / (2 * c.n_layer) ** 0.5)
+    @staticmethod
+    def _init(m):
+        if isinstance(m, (nn.Linear, nn.Embedding)):
+            nn.init.normal_(m.weight, 0.0, 0.02)
+    def forward(self, ids):
+        L = ids.shape[1]
+        t = torch.arange(L, device=ids.device).float()
+        f = torch.outer(t, self.inv_freq)
+        cos, sin = f.cos().to(torch.bfloat16 if torch.is_autocast_enabled() else torch.float32), \
+                   f.sin().to(torch.bfloat16 if torch.is_autocast_enabled() else torch.float32)
+        x = self.tok(ids)
+        for b in self.blocks:
+            x = b(x, cos, sin)
+        return self.head(self.norm(x))

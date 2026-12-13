@@ -92,3 +92,9 @@ class Transformer(nn.Module):
         for b in self.blocks:
             x = b(x, cos, sin)
         return self.head(self.norm(x))
+
+def load_model(path, device="cuda"):
+    ck = torch.load(path, map_location=device)
+    m = Transformer(Config(**ck["cfg"])).to(device)
+    m.load_state_dict(ck["model"])
+    return m.eval()

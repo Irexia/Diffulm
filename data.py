@@ -11,3 +11,10 @@ def encode_split(split, path, field, max_docs):
             toks = enc.encode_ordinary_batch(texts, num_threads=8)
             arr = np.fromiter(itertools.chain.from_iterable(t + [eot] for t in toks), dtype=np.uint16)
             f.write(arr.tobytes())
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser()
+    p.add_argument("--dataset", default="roneneldan/TinyStories")
+    p.add_argument("--field", default="text")
+    p.add_argument("--max_docs", type=int, default=0)
+    p.add_argument("--out", default="data")

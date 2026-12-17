@@ -18,3 +18,12 @@ if __name__ == "__main__":
     p.add_argument("--field", default="text")
     p.add_argument("--max_docs", type=int, default=0)
     p.add_argument("--out", default="data")
+    a = p.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    ds = load_dataset(a.dataset)
+    if "validation" not in ds:
+        s = ds["train"].train_test_split(test_size=0.005, seed=1)
+        ds = {"train": s["train"], "validation": s["test"]}
+    encode_split(ds["train"], f"{a.out}/train.bin", a.field, a.max_docs)
+    encode_split(ds["validation"], f"{a.out}/val.bin", a.field, min(a.max_docs, 20000) if a.max_docs else 0)
+    

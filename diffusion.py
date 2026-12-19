@@ -17,3 +17,10 @@ def diffusion_loss(model, x0):
     xt, mask, t = q_sample(x0)
     if mask.sum() == 0: return (model(xt).sum() * 0.0)
     logits = model(xt)
+    ce = F.cross_entropy(logits[mask].float(), x0[mask], reduction="none")
+    w = (1.0 / t)[:, None].expand_as(x0)[mask]
+    return (ce * w).sum() / x0.numel()
+
+def ar_loss(model, x):
+    logits = model(x[:, :-1])
+    return F.cross_entropy(logits.float().reshape(-1, logits.size(-1)), x[:, 1:].reshape(-1))

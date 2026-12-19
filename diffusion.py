@@ -10,3 +10,5 @@ def q_sample(x0, eps=1e-3):
     b, l = x0.shape
     t = (torch.arange(b, device=x0.device) + torch.rand(b, device=x0.device)) / b   # stratified -> lower variance
     t = t[torch.randperm(b, device=x0.device)].clamp(eps, 1.0)
+    mask = torch.rand(b, l, device=x0.device) < t[:, None]
+    return torch.where(mask, torch.full_like(x0, MASK_ID), x0), mask, t

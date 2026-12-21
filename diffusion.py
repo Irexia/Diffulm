@@ -33,3 +33,7 @@ def evaluate(model, data, mode, bs, block, iters, device="cuda"):
     model.eval(); out = []
     for _ in range(iters):
         batch = get_batch(data, bs, block + (1 if mode == "ar" else 0), device)
+        with torch.autocast("cuda", dtype=torch.bfloat16):
+            out.append(compute_loss(model, batch, mode).item())
+    model.train()
+    return float(np.mean(out))   # nats/token (ELBO bound for diffusion, exact NLL for AR)

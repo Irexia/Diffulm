@@ -27,3 +27,9 @@ def ar_loss(model, x):
 
 def compute_loss(model, batch, mode):
     return ar_loss(model, batch) if mode == "ar" else diffusion_loss(model, batch)
+
+@torch.no_grad()
+def evaluate(model, data, mode, bs, block, iters, device="cuda"):
+    model.eval(); out = []
+    for _ in range(iters):
+        batch = get_batch(data, bs, block + (1 if mode == "ar" else 0), device)

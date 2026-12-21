@@ -24,3 +24,6 @@ def diffusion_loss(model, x0):
 def ar_loss(model, x):
     logits = model(x[:, :-1])
     return F.cross_entropy(logits.float().reshape(-1, logits.size(-1)), x[:, 1:].reshape(-1))
+
+def compute_loss(model, batch, mode):
+    return ar_loss(model, batch) if mode == "ar" else diffusion_loss(model, batch)

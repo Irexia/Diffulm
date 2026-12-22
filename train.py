@@ -18,3 +18,12 @@ p.add_argument("--compile", action="store_true")
 p.add_argument("--resume", action="store_true")
 p.add_argument("--out", default="runs/diff_small")
 a = p.parse_args()
+
+dev = "cuda"  # ROCm builds of PyTorch expose the AMD GPU as "cuda"
+torch.manual_seed(0); os.makedirs(a.out, exist_ok=True)
+train = np.memmap(f"{a.data}/train.bin", dtype=np.uint16, mode="r")
+val = np.memmap(f"{a.data}/val.bin", dtype=np.uint16, mode="r")
+nl, nh, ne = SIZES[a.size]
+cfg = Config(block_size=a.block, n_layer=nl, n_head=nh, n_embd=ne, causal=(a.mode == "ar"))
+raw = Transformer(cfg).to(dev)
+model = torch.compile(raw) if a.compile else raw

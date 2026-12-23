@@ -33,3 +33,7 @@ nodecay = [p for p in raw.parameters() if p.dim() < 2]
 opt = torch.optim.AdamW([{"params": decay, "weight_decay": 0.1}, {"params": nodecay, "weight_decay": 0.0}],
                         lr=a.lr, betas=(0.9, 0.95), fused=True)
 start = 0
+
+if a.resume and os.path.exists(f"{a.out}/last.pt"):
+    ck = torch.load(f"{a.out}/last.pt", map_location=dev)
+    raw.load_state_dict(ck["model"]); opt.load_state_dict(ck["opt"]); start = ck["it"] + 1

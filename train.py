@@ -27,3 +27,9 @@ nl, nh, ne = SIZES[a.size]
 cfg = Config(block_size=a.block, n_layer=nl, n_head=nh, n_embd=ne, causal=(a.mode == "ar"))
 raw = Transformer(cfg).to(dev)
 model = torch.compile(raw) if a.compile else raw
+
+decay = [p for p in raw.parameters() if p.dim() >= 2]
+nodecay = [p for p in raw.parameters() if p.dim() < 2]
+opt = torch.optim.AdamW([{"params": decay, "weight_decay": 0.1}, {"params": nodecay, "weight_decay": 0.0}],
+                        lr=a.lr, betas=(0.9, 0.95), fused=True)
+start = 0

@@ -42,3 +42,14 @@ def lr_at(it):
     if it < a.warmup: return a.lr * (it + 1) / a.warmup
     pr = (it - a.warmup) / max(1, a.iters - a.warmup)
     return a.lr * (0.1 + 0.9 * 0.5 * (1 + math.cos(math.pi * pr)))
+
+length = a.block + (1 if a.mode == "ar" else 0)
+t0 = time.time()
+for it in range(start, a.iters):
+    for g in opt.param_groups: g["lr"] = lr_at(it)
+    tot = 0.0
+    for _ in range(a.accum):
+        batch = get_batch(train, a.bs, length, dev)
+        with torch.autocast("cuda", dtype=torch.bfloat16):
+            loss = compute_loss(model, batch, a.mode) / a.accum
+        loss.backward(); tot += loss.item()

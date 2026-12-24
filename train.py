@@ -37,3 +37,8 @@ start = 0
 if a.resume and os.path.exists(f"{a.out}/last.pt"):
     ck = torch.load(f"{a.out}/last.pt", map_location=dev)
     raw.load_state_dict(ck["model"]); opt.load_state_dict(ck["opt"]); start = ck["it"] + 1
+
+def lr_at(it):
+    if it < a.warmup: return a.lr * (it + 1) / a.warmup
+    pr = (it - a.warmup) / max(1, a.iters - a.warmup)
+    return a.lr * (0.1 + 0.9 * 0.5 * (1 + math.cos(math.pi * pr)))

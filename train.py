@@ -53,3 +53,8 @@ for it in range(start, a.iters):
         with torch.autocast("cuda", dtype=torch.bfloat16):
             loss = compute_loss(model, batch, a.mode) / a.accum
         loss.backward(); tot += loss.item()
+    torch.nn.utils.clip_grad_norm_(raw.parameters(), 1.0)
+    opt.step(); opt.zero_grad(set_to_none=True)
+    if it % 50 == 0:
+        tps = a.bs * a.accum * a.block * 50 / (time.time() - t0) if it > start else 0
+        print(f"it {it} loss {tot:.4f} lr {lr_at(it):.2e} tok/s {tps:,.0f}"); t0 = time.time()

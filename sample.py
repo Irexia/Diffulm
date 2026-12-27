@@ -1,0 +1,18 @@
+"""Iterative parallel decoding for the masked-diffusion LM.
+ - remask='confidence': at each step commit the k most confident masked positions (low-confidence remasking)
+ - remask='random'    : commit random positions (ablation baseline)
+ - block_len < gen_len: semi-autoregressive block decoding (LLaDA-style)
+"""
+import argparse, math, torch, tiktoken
+from model import load_model, MASK_ID, GPT2_VOCAB
+
+@torch.no_grad()
+def generate(model, prompt, gen_len, steps, block_len=None, temperature=0.0, remask="confidence", trace=False):
+    dev, (B, P) = prompt.device, prompt.shape
+    assert P + gen_len <= model.c.block_size
+    x = torch.cat([prompt, torch.full((B, gen_len), MASK_ID, device=dev, dtype=prompt.dtype)], 1)
+    block_len = block_len or gen_len
+    assert gen_len % block_len == 0
+    nb = gen_len // block_len; spb = max(1, steps // nb)
+    frames = [x.clone()] if trace else []
+

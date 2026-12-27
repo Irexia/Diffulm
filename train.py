@@ -58,3 +58,8 @@ for it in range(start, a.iters):
     if it % 50 == 0:
         tps = a.bs * a.accum * a.block * 50 / (time.time() - t0) if it > start else 0
         print(f"it {it} loss {tot:.4f} lr {lr_at(it):.2e} tok/s {tps:,.0f}"); t0 = time.time()
+    if (it + 1) % a.eval_every == 0 or it + 1 == a.iters:
+        v = evaluate(model, val, a.mode, a.bs, a.block, iters=50, device=dev)
+        print(f"== it {it+1} val {v:.4f} nats/tok  ppl<= {math.exp(v):.2f}")
+        ck = {"model": raw.state_dict(), "cfg": asdict(cfg), "opt": opt.state_dict(), "it": it}
+        torch.save(ck, f"{a.out}/last.pt")

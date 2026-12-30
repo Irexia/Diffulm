@@ -15,4 +15,11 @@ def generate(model, prompt, gen_len, steps, block_len=None, temperature=0.0, rem
     assert gen_len % block_len == 0
     nb = gen_len // block_len; spb = max(1, steps // nb)
     frames = [x.clone()] if trace else []
+    for b in range(nb):
+        s, e = P + b * block_len, P + (b + 1) * block_len
+        for i in range(spb):
+            masked = x == MASK_ID
+            with torch.autocast("cuda", dtype=torch.bfloat16):
+                logits = model(x).float()
+            logits[..., GPT2_VOCAB:] = float("-inf")
 

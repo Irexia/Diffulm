@@ -22,4 +22,13 @@ def generate(model, prompt, gen_len, steps, block_len=None, temperature=0.0, rem
             with torch.autocast("cuda", dtype=torch.bfloat16):
                 logits = model(x).float()
             logits[..., GPT2_VOCAB:] = float("-inf")
+            if temperature > 0:
+                g = -torch.log(-torch.log(torch.rand_like(logits).clamp_min(1e-10)).clamp_min(1e-10))
+                pred = (logits / temperature + g).argmax(-1)
+            else:
+                pred = logits.argmax(-1)
+            if remask == "confidence":
+                conf = torch.softmax(logits, -1).gather(-1, pred[..., None]).squeeze(-1)
+            else:
+                conf = torch.rand(pred.shape, device=dev)
 

@@ -40,3 +40,14 @@ def generate(model, prompt, gen_len, steps, block_len=None, temperature=0.0, rem
             x = x.scatter(1, idx, pred.gather(1, idx))
             if trace: frames.append(x.clone())
     return x[:, P:], frames
+@torch.no_grad()
+def ar_generate(model, prompt, gen_len, temperature=1.0):
+    """Naive AR sampling (no KV cache) used only as a quality reference for the benchmark."""
+    x = prompt
+    for _ in range(gen_len):
+        with torch.autocast("cuda", dtype=torch.bfloat16):
+            logits = model(x)[:, -1].float()
+        logits[:, GPT2_VOCAB:] = float("-inf")
+        nxt = torch.multinomial(torch.softmax(logits / max(temperature, 1e-4), -1), 1)
+        x = torch.cat([x, nxt], 1)
+    return x[:, prompt.shape[1]:]

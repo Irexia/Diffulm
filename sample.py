@@ -31,4 +31,12 @@ def generate(model, prompt, gen_len, steps, block_len=None, temperature=0.0, rem
                 conf = torch.softmax(logits, -1).gather(-1, pred[..., None]).squeeze(-1)
             else:
                 conf = torch.rand(pred.shape, device=dev)
-
+            conf = torch.where(masked, conf, torch.full_like(conf, float("-inf")))
+            conf[:, e:] = float("-inf")                       # only current block
+            n_rem = int(masked[0, s:e].sum())
+            if n_rem == 0: break
+            k = math.ceil(n_rem / (spb - i))
+            idx = conf.topk(k, dim=-1).indices
+            x = x.scatter(1, idx, pred.gather(1, idx))
+            if trace: frames.append(x.clone())
+    return x[:, P:], frames
